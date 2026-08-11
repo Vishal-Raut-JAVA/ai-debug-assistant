@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: ai-debug-postgres
+    environment:
+      POSTGRES_DB: ai_debug_assistant
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: ai-debug-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Note: "postgres" here is the service name above, Docker resolves it
+      # to the container's internal IP automatically -- no localhost needed.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ai_debug_assistant
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
